@@ -39,6 +39,7 @@ N = length(t);
 %% State variables
 q = zeros(4, N+1);
 qdot = zeros(4, N+1);
+q_err = zeros(4, N+1);
 tau_k = zeros(4, N);
 dt = zeros(1, N);
 
@@ -51,6 +52,8 @@ qdotdot_des = [0, 0, 0, 0]';
 
 Kp = 100;
 Kd = 25;
+
+q_err(:, 1) = q_des - q(:, 1);
 
 %% System parameters
 R =load('Identification/identification_result.mat');
@@ -103,6 +106,9 @@ for k = 1:N
     % Update the states of the system
     q(:,k+1) = x_next(1:4);
     qdot(:,k+1) = x_next(5:8);
+
+    q_err(:, k+1) = q_des - q(:, k+1);
+
     
     %% Update joints
     % qFull(armJointIdx) = q(:,k+1);
