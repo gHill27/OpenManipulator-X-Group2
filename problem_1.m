@@ -46,7 +46,7 @@ dt = zeros(1, N);
 %% Desired states for each joint
 q(:, 1) = [0.1, 0.1, 0.1, 0]';
 
-q_des = [1.5, -0.35, 0.30, 0.15]';
+q_des = [0.5, -0.35, 0.30, 0.15]';
 qdot_des = [0, 0, 0, 0]';
 qdotdot_des = [0, 0, 0, 0]';
 
@@ -125,5 +125,66 @@ for k = 1:N
     end
 
 end
+%% --- Plotting Results (Separate Figures) ---
 
-q(:, k)
+% Create an extended time vector for the states (size N+1 to match q, qdot, q_err)
+t_ext = [t, t(end) + t_sample];
+
+colors = lines(4); % Generate 4 distinct colors for the joints
+
+% 1. Joint positions qi(t) and desired values qd,i
+figure('Name', 'Joint Positions', 'Color', 'w');
+hold on;
+for i = 1:4
+    plot(t_ext, q(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+% Plot desired positions as dashed lines
+for i = 1:4
+    plot([t_ext(1), t_ext(end)], [q_des(i), q_des(i)], '--', 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Joint Positions q_i(t)');
+xlabel('Time [s]');
+ylabel('Position [rad]');
+legend('q_1', 'q_2', 'q_3', 'q_4', 'q_{d,1}', 'q_{d,2}', 'q_{d,3}', 'q_{d,4}', 'Location', 'best');
+grid on;
+
+% 2. Joint velocities qdot_i(t)
+figure('Name', 'Joint Velocities', 'Color', 'w');
+hold on;
+for i = 1:4
+    plot(t_ext, qdot(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Joint Velocities dq_i(t)/dt');
+xlabel('Time [s]');
+ylabel('Velocity [rad/s]');
+legend('dq_1', 'dq_2', 'dq_3', 'dq_4', 'Location', 'best');
+grid on;
+
+% 3. Tracking error components ei(t)
+figure('Name', 'Tracking Error', 'Color', 'w');
+hold on;
+for i = 1:4
+    plot(t_ext, q_err(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Tracking Error e_i(t)');
+xlabel('Time [s]');
+ylabel('Error [rad]');
+legend('e_1', 'e_2', 'e_3', 'e_4', 'Location', 'best');
+grid on;
+
+% 4. Control torques tau_i(t)
+figure('Name', 'Control Torques', 'Color', 'w');
+hold on;
+% tau_k and t are size N, so they match without extending
+for i = 1:4
+    plot(t, tau_k(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Control Torques \tau_i(t)');
+xlabel('Time [s]');
+ylabel('Torque [N\cdot m]');
+legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
+grid on;
