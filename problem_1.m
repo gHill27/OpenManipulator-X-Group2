@@ -45,7 +45,7 @@ dt = zeros(1, N);
 %% Desired states for each joint
 q(:, 1) = [0.1, 0.1, 0.1, 0]';
 
-q_des = [0.50, -0.35, 0.30, 0.15]';
+q_des = [1.5, -0.35, 0.30, 0.15]';
 qdot_des = [0, 0, 0, 0]';
 qdotdot_des = [0, 0, 0, 0]';
 
@@ -62,6 +62,11 @@ p = [R.p(1:6); ...
      R.x_opt_vec(14); R.x_opt_vec(15); R.x_opt_vec(16); ...
      R.id_info.g];
 pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
+
+qFull(armJointIdx) = q(:,1);
+show(robot, qFull, "PreservePlot", false, "Frames", "off", "FastUpdate", true);
+axis([-0.1 0.4 -0.3 0.3 0 0.4]);
+drawnow limitrate;
 
 %% Main simulation loop
 for k = 1:N
@@ -105,6 +110,13 @@ for k = 1:N
     % axis([-0.1 0.4 -0.3 0.3 0 0.4]);
     % grid on;
     % drawnow;
+
+    if mod(k, 5) == 0
+        qFull(armJointIdx) = q(:,k+1);
+        show(robot, qFull, "PreservePlot", false, "Frames", "off", "FastUpdate", true);
+        axis([-0.1 0.4 -0.3 0.3 0 0.4]);
+        drawnow limitrate;
+    end
 
 end
 
