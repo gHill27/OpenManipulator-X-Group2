@@ -50,9 +50,9 @@ q_des = [0.5, -0.35, 0.30, 0.15]';
 qdot_des = [0, 0, 0, 0]';
 qdotdot_des = [0, 0, 0, 0]';
 
-Kp = 100;
-Kd = 25;
-rho = 2;
+Kp = diag([100, 100, 200, 400]);
+Kd = diag([25, 25, 50, 100]);
+rho = 1;
 q_err(:, 1) = q_des - q(:, 1);
 
 %% System parameters
@@ -76,7 +76,7 @@ for k = 1:N
     tic
 
     % control action at current state your controller should be here
-    tau_k(:, k) = robust_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd,rho, p);
+    tau_k(:, k) = robust_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, rho, p);
 
     while toc < t_sample
     end
@@ -125,6 +125,9 @@ for k = 1:N
     end
 
 end
+
+q(:, k)
+
 %% --- Plotting Results (Separate Figures) ---
 
 % Create an extended time vector for the states (size N+1 to match q, qdot, q_err)
