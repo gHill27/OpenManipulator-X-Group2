@@ -8,6 +8,11 @@ addpath("generated_dynamics")
 %% Define robot
 robot = Robot();
 
+robot.writeTime(2.0)
+robot.writeMode('p') %sets it to position command.
+robot.writeJoints([0,0,0,0]) %go home
+pause(2.0)
+
 %% Define the type of low level control of the robot this is current mode
 robot.writeMode('c');
 
@@ -34,14 +39,12 @@ q_dot_real(:, 1) = joint_readings(2, :)*factor_degre_to_rad;
 current_real(:, 1) = joint_readings(3, :)*factor_mA_to_A;
 
 %% Constants
-q1_desired = 0.0*ones(1, length(t));
-q2_desired = -0.0*ones(1, length(t));
-q3_desired =  -0.0*ones(1, length(t));
-q4_desired =  -0.0*ones(1, length(t));
+q_des = [0.5, -0.35, 0.30, 0.15]';
+qdot_des = [0, 0, 0, 0]';
+qdotdot_des = [0, 0, 0, 0]';
 
-q_desired = [q1_desired; q2_desired; q3_desired; q4_desired];
-%% If you implement a full inverse dynamics controller you can define a desired velocity for each joint
-q_desired_dot = [0*q1_desired; 0*q2_desired; 0*q3_desired; 0*q4_desired];
+Kp = diag([100, 100, 200, 400]);
+Kd = diag([25, 25, 50, 100]);
 
 %% System parameters
 R =load('Identification/identification_result.mat');
