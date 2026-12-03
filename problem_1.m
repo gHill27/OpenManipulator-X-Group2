@@ -84,7 +84,7 @@ for k = 1:N
     dt(k) = toc;
 
     % RK4 integration on x = [q; q_dot]
-    h = dt(k);
+    h = t_sample;
     xk = [q(:,k); qdot(:,k)];
     
     % This model is just an approximation of the system.
