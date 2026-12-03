@@ -10,7 +10,7 @@ robot = Robot();
 
 robot.writeTime(2.0)
 robot.writeMode('p') %sets it to position command.
-robot.writeJoints([0.1,0.1,0.1,0]) %go home
+robot.writeJoints(rad2deg([0.1,0.1,0.1,0])); %go home
 pause(2.0)
 
 %% System parameters
@@ -54,7 +54,7 @@ qdotdot_des = [0, 0, 0, 0]';
 % Kp = diag([100, 100, 200, 400]);
 % Kd = diag([25, 25, 50, 100]);
 
-Kp = diag([10, 10, 10, 10]);
+Kp = diag([5, 5, 5, 5]);
 Kd = diag([2, 2, 2, 2]);
 
 %% Define the type of low level control of the robot this is current mode
