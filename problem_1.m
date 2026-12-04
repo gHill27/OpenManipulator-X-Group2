@@ -76,7 +76,7 @@ for k = 1:N
     tic
 
     % control action at current state your controller should be here
-    tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p);
+    tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p, pf);
 
     while toc < t_sample
     end

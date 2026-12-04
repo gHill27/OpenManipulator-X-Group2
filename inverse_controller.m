@@ -1,4 +1,4 @@
-function tau = inverse_controller(q_des, q, qdot_des, qdot, qdotdot_des, Kp, Kd, p)
+function tau = inverse_controller(q_des, q, qdot_des, qdot, qdotdot_des, Kp, Kd, p, pf)
     % addpath("generated_dynamics");
     % 
     % R = load('identification_result.mat');
@@ -15,6 +15,7 @@ function tau = inverse_controller(q_des, q, qdot_des, qdot, qdotdot_des, Kp, Kd,
     M = M_fun(q, p);
     C = C_fun(q, qdot, p);
     G = G_fun(q, p);
+    V = ViscousFriction_fun(qdot,pf);
 
-    tau = M*(Kp*(q_des-q) + Kd*(qdot_des-qdot) + qdotdot_des) + G + C*qdot;
+    tau = M*(Kp*(q_des-q) + Kd*(qdot_des-qdot) + qdotdot_des) + (G) + C*qdot + V;
 end

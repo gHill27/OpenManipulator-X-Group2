@@ -26,7 +26,7 @@ pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
 
 %% Define sample time
 t_sample = 0.02;
-tfin = 10;
+tfin = 3;
 t = 0:t_sample:tfin;
 
 %% Factor from degres to rad
@@ -54,9 +54,9 @@ qdotdot_des = [0, 0, 0, 0]';
 % Kp = diag([100, 100, 200, 400]);
 % Kd = diag([25, 25, 50, 100]);
 
-Kp = diag([10, 10, 10, 10]);
-Kd = diag([2, 2, 2, 2]);
-rho = 0.5;
+Kp = diag([25, 60, 60, 200]);
+Kd = diag([2, 5, 2, 2]);
+rho = 1;
 
 %% Define the type of low level control of the robot this is current mode
 robot.writeMode('c');
@@ -97,44 +97,74 @@ q_dot_real_k = q_dot_real(:, 1:length(t));
 current_real_k = current_real(:, 1:length(t));
 
 %% Final Values
-tau = inverse_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), qdotdot_des, Kp, Kd, p);
+tau = robust_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), qdotdot_des, Kp, Kd, rho, p);
 current = torque_to_current(tau)*factor_A_to_mA;
 robot.writeCurrents(current); % Write joints to zero position
 disp("Movement Complete")
 
-figure(1)
-q_desired = [0.5, -0.35, 0.30, 0.15]';
-tau_all = tau_k;
+%% --- Plotting Results (Separate Figures) ---
 
-figure(1)
-for i = 1:4
-    subplot(2,2,i)
-    plot(t, q_desired(i,:), 'r.')
-    hold on
-    plot(t, q_real(i,1:length(t)), 'b.')
-    xlabel('Time [s]')
-    ylabel(['q', num2str(i), ' [rad]'])
-    title(['Joint ', num2str(i), ' Angle'])
-    legend('Desired', 'Current', 'Location', 'best')
-    grid on
-end
+% Create an extended time vector for the states (size N+1 to match q_real, q_dot_real)
+t_ext = [t, t(end) + t_sample];
 
-figure(2)
-for i = 1:4
-    subplot(2,2,i)
-    plot(t, q_dot_real(i,1:length(t)), 'k.')
-    xlabel('Time [s]')
-    ylabel(['dq', num2str(i), ' [rad/s]'])
-    title(['Joint ', num2str(i), ' Velocity'])
-    grid on
-end
+% Calculate tracking error for the plots
+q_err_real = q_des - q_real;
 
-figure(3)
+colors = lines(4); % Generate 4 distinct colors for the joints
+
+% 1. Joint positions qi(t) and desired values qd,i
+figure('Name', 'Joint Positions', 'Color', 'w');
+hold on;
 for i = 1:4
-    subplot(2,2,i)
-    plot(t, tau_all(i,:), 'm.')
-    xlabel('Time [s]')
-    ylabel(['tau', num2str(i), ' [Nm]'])
-    title(['Joint ', num2str(i), ' Control Torque'])
-    grid on
+    plot(t_ext, q_real(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
 end
+% Plot desired positions as dashed lines
+for i = 1:4
+    plot([t_ext(1), t_ext(end)], [q_des(i), q_des(i)], '--', 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Joint Positions q_i(t)');
+xlabel('Time [s]');
+ylabel('Position [rad]');
+legend('q_1', 'q_2', 'q_3', 'q_4', 'q_{d,1}', 'q_{d,2}', 'q_{d,3}', 'q_{d,4}', 'Location', 'best');
+grid on;
+
+% 2. Joint velocities qdot_i(t)
+figure('Name', 'Joint Velocities', 'Color', 'w');
+hold on;
+for i = 1:4
+    plot(t_ext, q_dot_real(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Joint Velocities dq_i(t)/dt');
+xlabel('Time [s]');
+ylabel('Velocity [rad/s]');
+legend('dq_1', 'dq_2', 'dq_3', 'dq_4', 'Location', 'best');
+grid on;
+
+% 3. Tracking error components ei(t)
+figure('Name', 'Tracking Error', 'Color', 'w');
+hold on;
+for i = 1:4
+    plot(t_ext, q_err_real(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Tracking Error e_i(t)');
+xlabel('Time [s]');
+ylabel('Error [rad]');
+legend('e_1', 'e_2', 'e_3', 'e_4', 'Location', 'best');
+grid on;
+
+% 4. Control torques tau_i(t)
+figure('Name', 'Control Torques', 'Color', 'w');
+hold on;
+% tau_k and t are size N, so they match without extending
+for i = 1:4
+    plot(t, tau_k(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+hold off;
+title('Control Torques \tau_i(t)');
+xlabel('Time [s]');
+ylabel('Torque [N\cdot m]');
+legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
+grid on;
