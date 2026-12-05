@@ -10,8 +10,8 @@ robot = Robot();
 
 robot.writeTime(2.0)
 robot.writeMode('p') %sets it to position command.
-robot.writeJoints(rad2deg([0,0,0,0]))
-%robot.writeJoints(rad2deg([0.1,0.1,0.1,0])); %go home
+%robot.writeJoints(rad2deg([0,0,0,0]))
+robot.writeJoints(rad2deg([0.1,0.1,0.1,0])); %go home
 pause(2.0)
 
 %% System parameters
@@ -27,7 +27,7 @@ pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
 
 %% Define sample time
 t_sample = 0.02;
-tfin = 3;
+tfin = 10;
 t = 0:t_sample:tfin;
 
 %% Factor from degres to rad
@@ -39,7 +39,9 @@ q_real = zeros(4, length(t)+1);
 q_dot_real = zeros(4, length(t)+1);
 current_real = zeros(4, length(t)+1);
 tau_k = zeros(4, length(t));
-dt = zeros(1,length(t)+1);
+dt = zeros(1,length(t));
+t_log = zeros(1, length(t)+1);
+
 
 %% Read Initial Conditions
 joint_readings = robot.getJointsReadings();
@@ -58,21 +60,31 @@ qdotdot_des = [0, 0, 0, 0]';
 %Kp = diag([80, 100, 300, 400]);
 %Kd = diag([18, 25, 65, 85]);
 
-Kp = diag([80, 100, 300, 400]);
-Kd = diag([18, 25, 30, 35]);
-% Kp = zeros(4,4);
-% Kd = zeros(4,4);
+Kp = diag([120, 150, 300, 400]);   % unchanged
+Kd = diag([22, 25, 35, 40]);       % unchanged
+Ki        = diag([0.05, 0.5, 0.3, 0.1]);
+tau_i_max = [0.02; 0.12; 0.10; 0.03];      % about the measured residuals, no extra margin
+e_max     = tau_i_max ./ diag(Ki);
+e_int     = zeros(4,1);
+e_prev    = q_des - q_real(:,1);           % before the loop
 
 %% Define the type of low level control of the robot this is current mode
 robot.writeMode('c');
 
 %% Control Loop
+t0 = tic;
 for k = 1:length(t) 
     tic
 
     %% Create Control Law Your Controller goes Here
-    tau_k(:, k) = inverse_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), qdotdot_des, Kp, Kd, p, pf);
-
+    e_k  = q_des - q_real(:,k);
+    flip = (sign(e_k) ~= sign(e_prev));        % crossed the target
+    e_int(flip) = 0;
+    upd  = (abs(q_dot_real(:,k)) < 0.05) & (abs(e_k) < 0.3);   % nearly stopped and close
+    e_int(upd) = max(min(e_int(upd) + e_k(upd)*t_sample, e_max(upd)), -e_max(upd));
+    e_prev = e_k;
+    tau_k(:,k) = inverse_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), ...
+                                    qdotdot_des, Kp, Kd, p, pf, Ki, e_int);
     torques = [tau_k(1, k), tau_k(2, k), tau_k(3, k), tau_k(4, k)];
     %% This is the mapping to Amperes
     current = torque_to_current(torques);
@@ -93,17 +105,16 @@ for k = 1:length(t)
     
     %% Sample time
     dt(k) = toc;
-    mean(dt(1:end-1))
-    max(dt(1:end-1))
+    t_log(k+1) = toc(t0);
 end
-
+fprintf('dt mean %.4f  max %.4f  min %.4f\n', mean(dt), max(dt), min(dt));
 %% Save data histories at sample k
 q_real_k = q_real(:, 1:length(t));
 q_dot_real_k = q_dot_real(:, 1:length(t));
 current_real_k = current_real(:, 1:length(t));
 
 %% Final Values
-tau = inverse_controller(q_des, q_real(:,k+1), qdot_des, q_dot_real(:,k+1), qdotdot_des, Kp, Kd, p, pf);
+tau = inverse_controller(q_des, q_real(:,k+1), qdot_des, q_dot_real(:,k+1), qdotdot_des, Kp, Kd, p, pf, Ki, e_int);
 current = torque_to_current(tau)*factor_A_to_mA;
 robot.writeCurrents(current); % Write joints to zero position
 disp("Movement Complete")
@@ -112,8 +123,8 @@ disp("Movement Complete")
 %% --- Plotting Results (Separate Figures) ---
 
 % Create an extended time vector for the states (size N+1 to match q_real, q_dot_real)
-t_ext = [t, t(end) + t_sample];
-
+%t_ext = [t, t(end) + t_sample];
+t_ext = t_log;
 % Calculate tracking error for the plots
 q_err_real = q_des - q_real;
 
@@ -175,3 +186,17 @@ xlabel('Time [s]');
 ylabel('Torque [N\cdot m]');
 legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
 grid on;
+
+I_cmd = torque_to_current(tau_k')*1000;          % [mA], samples x 4
+figure; plot(t_log(1:end-1)', I_cmd); yline(1000,'--'); yline(-1000,'--');
+title('Commanded current [mA]'); legend('1','2','3','4'); grid on
+
+figure; plot(t_log', current_real'*1000);
+title('Measured current [mA]'); legend('1','2','3','4'); grid on
+
+e_ss    = q_des - q_real(:,end);
+tau_end = tau_k(:,end)                            % what you commanded at rest
+G_end   = G_fun(q_real(:,end), p)                 % gravity at the final pose
+tau_res = tau_end - G_end                         % the part from M*Kp*e
+I_cmd_end  = I_cmd(end,:)
+I_meas_end = current_real(:,end)'*1000

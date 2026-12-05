@@ -56,6 +56,11 @@ qdotdot_des = [0, 0, 0, 0]';
 
 Kp = diag([80, 100, 300, 400]);
 Kd = diag([18, 25, 65, 85]);
+Ki        = diag([0.05, 0.5, 0.3, 0.1]);
+tau_i_max = [0.02; 0.12; 0.10; 0.03];      % about the measured residuals, no extra margin
+e_max     = tau_i_max ./ diag(Ki);
+e_int     = zeros(4,1);
+e_prev    = q_des - q(:,1);           % before the loop
 
 q_err(:, 1) = q_des - q(:, 1);
 
@@ -80,8 +85,14 @@ for k = 1:N
     tic
 
     % control action at current state your controller should be here
-    tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p, pf);
-
+    e_k  = q_des - q(:,k);
+    flip = (sign(e_k) ~= sign(e_prev));        % crossed the target
+    e_int(flip) = 0;
+    upd  = (abs(qdot(:,k)) < 0.05) & (abs(e_k) < 0.3);   % nearly stopped and close
+    e_int(upd) = max(min(e_int(upd) + e_k(upd)*t_sample, e_max(upd)), -e_max(upd));
+    e_prev = e_k;
+    tau_k(:,k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), ...
+                                    qdotdot_des, Kp, Kd, p, pf, Ki, e_int);
     while toc < t_sample
     end
 
@@ -127,8 +138,7 @@ for k = 1:N
         axis([-0.1 0.4 -0.3 0.3 0 0.4]);
         drawnow limitrate;
     end
-mean(dt(1:end-1))
-max(dt(1:end-1))
+
 end
 
 q(:, k)
