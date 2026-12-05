@@ -10,7 +10,8 @@ robot = Robot();
 
 robot.writeTime(2.0)
 robot.writeMode('p') %sets it to position command.
-robot.writeJoints(rad2deg([0.1,0.1,0.1,0])); %go home
+robot.writeJoints(rad2deg([0,0,0,0]))
+%robot.writeJoints(rad2deg([0.1,0.1,0.1,0])); %go home
 pause(2.0)
 
 %% System parameters
@@ -25,7 +26,7 @@ p = [R.p(1:6); ...
 pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
 
 %% Define sample time
-t_sample = 0.04;
+t_sample = 0.02;
 tfin = 3;
 t = 0:t_sample:tfin;
 
@@ -38,7 +39,7 @@ q_real = zeros(4, length(t)+1);
 q_dot_real = zeros(4, length(t)+1);
 current_real = zeros(4, length(t)+1);
 tau_k = zeros(4, length(t));
-
+dt = zeros(1,length(t)+1);
 
 %% Read Initial Conditions
 joint_readings = robot.getJointsReadings();
@@ -54,8 +55,13 @@ qdotdot_des = [0, 0, 0, 0]';
 % Kp = diag([100, 100, 200, 400]);
 % Kd = diag([25, 25, 50, 100]);
 
-Kp = diag([15, 15, 15, 15]);
-Kd = diag([4, 4, 4, 4]);
+%Kp = diag([80, 100, 300, 400]);
+%Kd = diag([18, 25, 65, 85]);
+
+Kp = diag([80, 100, 300, 400]);
+Kd = diag([18, 25, 30, 35]);
+% Kp = zeros(4,4);
+% Kd = zeros(4,4);
 
 %% Define the type of low level control of the robot this is current mode
 robot.writeMode('c');
@@ -76,18 +82,19 @@ for k = 1:length(t)
     current_mA = max(min(current_mA, 1000), -1000);
     robot.writeCurrents(current_mA);
 
-    while toc < t_sample
-    end
-
-    %% Sample time
-    dt(k) = toc;
-
     %% Update measurements
     joint_readings = robot.getJointsReadings();
     q_real(:, k+1) = deg2rad(joint_readings(1, :));
     q_dot_real(:, k+1) = deg2rad(joint_readings(2, :));
     current_real(:, k+1) = joint_readings(3, :)*factor_mA_to_A;
 
+    while toc < t_sample
+    end
+    
+    %% Sample time
+    dt(k) = toc;
+    mean(dt(1:end-1))
+    max(dt(1:end-1))
 end
 
 %% Save data histories at sample k
