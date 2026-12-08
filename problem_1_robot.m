@@ -60,9 +60,11 @@ qdotdot_des = [0, 0, 0, 0]';
 %Kp = diag([80, 100, 300, 400]);
 %Kd = diag([18, 25, 65, 85]);
 
-Kp = diag([120, 150, 300, 400]);   % unchanged
-Kd = diag([22, 25, 35, 40]);       % unchanged
-Ki        = diag([0.05, 0.5, 0.3, 0.1]);
+% last gains
+Kp = diag([100, 150, 300, 400]);   % unchanged
+Kd = diag([20, 25, 40, 35]);       % unchanged
+Ki = diag([0.05, 0.5, 0.5, 0.7]);
+
 tau_i_max = [0.02; 0.12; 0.10; 0.03];      % about the measured residuals, no extra margin
 e_max     = tau_i_max ./ diag(Ki);
 e_int     = zeros(4,1);
