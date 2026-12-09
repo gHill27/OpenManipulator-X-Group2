@@ -81,7 +81,8 @@ for k = 1:N
     tic
     t = (k-1)*t_sample;
     x_des = [0.20 + 0.05*cos(2*pi*t/5); 0.05*sin(2*pi*t/5); 0.1; pi/4];
-
+    xdot_des = [-0.02*pi*sin(2*pi*t/5); 0.02*pi*cos(2*pi*t/5); 0; 0];
+    xdotdot_des = [-0.008*pi^2*cos(2*pi*t/5); -0.008*pi*sin(2*pi*t/5); 0; 0];
     Ja = (openManipulatorJacobian_a(q,p(:,1)));
     % control action at current state your controller should be here
     tau_k(:, k) = workspace_controller(q, qdot, x,xdot,x_des, xdot_des,xdotdot_des, Kp, Kd, Ja, p);
