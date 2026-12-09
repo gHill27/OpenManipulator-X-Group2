@@ -5,7 +5,7 @@ clc, clear all, close all;
 addpath("Identification");
 addpath("Communication_Code");
 addpath("generated_dynamics");
-
+run_tag = 'IDC_sim';
 %% Load rigid body tree
 robot = createRigidBodyTree;
 robot.DataFormat = "column";
@@ -41,6 +41,7 @@ q = zeros(4, N+1);
 qdot = zeros(4, N+1);
 q_err = zeros(4, N+1);
 tau_k = zeros(4, N);
+current = zeros(4, N);
 dt = zeros(1, N);
 
 %% Desired states for each joint
@@ -81,7 +82,7 @@ for k = 1:N
 
     % control action at current state your controller should be here
     tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p, pf);
-
+    current(:, k) = torque_to_current(tau_k(:,k));
     while toc < t_sample
     end
 
@@ -115,20 +116,12 @@ for k = 1:N
 
     
     %% Update joints
-    % qFull(armJointIdx) = q(:,k+1);
-    % show(robot, qFull, "PreservePlot", false, "Frames", "off");
-    % axis([-0.1 0.4 -0.3 0.3 0 0.4]);
-    % grid on;
-    % drawnow;
-
     if mod(k, 5) == 0
         qFull(armJointIdx) = q(:,k+1);
         show(robot, qFull, "PreservePlot", false, "Frames", "off", "FastUpdate", true);
         axis([-0.1 0.4 -0.3 0.3 0 0.4]);
         drawnow limitrate;
     end
-mean(dt(1:end-1))
-max(dt(1:end-1))
 end
 
 q(:, k)
@@ -137,6 +130,28 @@ q(:, k)
 
 % Create an extended time vector for the states (size N+1 to match q, qdot, q_err)
 t_ext = [t, t(end) + t_sample];
+
+%% --- RMSE, Final Error & Save to Single .mat File ---                     % <--- ADDED
+rmse      = sqrt(mean(q_err.^2, 2));                                        % <--- ADDED
+final_err = q_err(:, end);                                                  % <--- ADDED
+fprintf('\n=== %s Results ===\n', run_tag);                                 % <--- ADDED
+disp(table((1:4)', rmse, final_err, ...                                     % <--- ADDED
+    'VariableNames', {'Joint', 'RMSE_rad', 'FinalErr_rad'}));               % <--- ADDED
+
+data_dir = fullfile(pwd, 'data');                                           % <--- ADDED
+if ~exist(data_dir, 'dir'), mkdir(data_dir); end                            % <--- ADDED
+mat_file = fullfile(data_dir, 'experiment_data.mat');                       % <--- ADDED
+
+% Pack existing variables under this run's name                             % <--- ADDED
+S.(run_tag) = struct('t', t, 't_ext', t_ext, 'dt', dt, ...                  % <--- ADDED
+                     'q', q, 'qdot', qdot, 'current', current, ...          % <--- ADDED
+                     'tau_k', tau_k, 'q_err', q_err, 'q_des', q_des, ...    % <--- ADDED
+                     'rmse', rmse, 'final_err', final_err);                 % <--- ADDED
+if isfile(mat_file)                                                         % <--- ADDED
+    save(mat_file, '-struct', 'S', '-append'); % Adds/updates only run_tag  % <--- ADDED
+else                                                                        % <--- ADDED
+    save(mat_file, '-struct', 'S');                                         % <--- ADDED
+end                                                                         % <--- ADDED
 
 colors = lines(4); % Generate 4 distinct colors for the joints
 
@@ -195,4 +210,17 @@ title('Control Torques \tau_i(t)');
 xlabel('Time [s]');
 ylabel('Torque [N\cdot m]');
 legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
+grid on;
+
+% 5. Joint RMSE bar chart
+figure('Name', 'Joint RMSE', 'Color', 'w');
+b = bar(1:4, rmse, 'FaceColor', 'flat');
+b.CData = colors;
+text(b.XEndPoints, b.YEndPoints, compose('%.4f', rmse), ...
+    'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom');
+title(sprintf('Joint Tracking RMSE (%s)', strrep(run_tag, '_', ' ')));
+xlabel('Joint');
+ylabel('RMSE [rad]');
+xticks(1:4);
+xticklabels({'Joint 1', 'Joint 2', 'Joint 3', 'Joint 4'});
 grid on;
