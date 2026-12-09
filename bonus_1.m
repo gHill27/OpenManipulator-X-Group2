@@ -5,6 +5,7 @@ clc, clear all, close all;
 addpath("Identification");
 addpath("Communication_Code");
 addpath("generated_dynamics");
+addpath("Proj2Bonuses");
 
 %% Load rigid body tree
 robot = createRigidBodyTree;
@@ -40,20 +41,24 @@ N = length(t);
 q = zeros(4, N+1);
 qdot = zeros(4, N+1);
 q_err = zeros(4, N+1);
+x = zeros(4,N+1);
+xdot = zeros(4,N+1);
 tau_k = zeros(4, N);
 dt = zeros(1, N);
 
 %% Desired states for each joint
-q(:, 1) = [0.1, 0.1, 0.1, 0]';
-
-q_des = [0.5, -0.35, 0.30, 0.15]';
-qdot_des = [0, 0, 0, 0]';
-qdotdot_des = [0, 0, 0, 0]';
+q(:, 1) = [0, 0, 0, pi/4]';
+q(:,1) = [0,0,0,0]';
+t = 0;
+x_des = [0.20 + 0.05*cos(2*pi*t/5); 0.05*sin(2*pi*t/5); 0.1; pi/4];
+xdot_des = [0;0;0;0];
+xdotdot_des = [0;0;0;0];
+% qdot_des = [0, 0, 0, 0]';
+% qdotdot_des = [0, 0, 0, 0]';
 
 Kp = diag([100, 100, 200, 400]);
 Kd = diag([25, 25, 50, 100]);
-rho = 1;
-q_err(:, 1) = q_des - q(:, 1);
+% q_err(:, 1) = q_des - q(:, 1);
 
 %% System parameters
 R =load('Identification/identification_result.mat');
@@ -74,10 +79,12 @@ drawnow limitrate;
 %% Main simulation loop
 for k = 1:N
     tic
+    t = (k-1)*t_sample;
+    x_des = [0.20 + 0.05*cos(2*pi*t/5); 0.05*sin(2*pi*t/5); 0.1; pi/4];
 
+    Ja = (openManipulatorJacobian_a(q,p(:,1)));
     % control action at current state your controller should be here
-    tau_k(:, k) = robust_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, rho, p);
-
+    tau_k(:, k) = workspace_controller(q, qdot, x,xdot,x_des, xdot_des,xdotdot_des, Kp, Kd, Ja, p);
     while toc < t_sample
     end
 
@@ -106,6 +113,8 @@ for k = 1:N
     % Update the states of the system
     q(:,k+1) = x_next(1:4);
     qdot(:,k+1) = x_next(5:8);
+    x(:,k+1) = FK_fun(q,p)*q(:,k+1);
+    xdot(:,k+1) = Ja*qdot(:,k+1);
 
     q_err(:, k+1) = q_des - q(:, k+1);
 

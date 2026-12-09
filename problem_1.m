@@ -131,14 +131,14 @@ q(:, k)
 % Create an extended time vector for the states (size N+1 to match q, qdot, q_err)
 t_ext = [t, t(end) + t_sample];
 
-%% --- RMSE, Final Error & Save to Single .mat File ---                     % <--- ADDED
+%% --- RMSE, Final Error & Save to Single .mat File ---                     
 rmse      = sqrt(mean(q_err.^2, 2));                                        % <--- ADDED
 final_err = q_err(:, end);                                                  % <--- ADDED
 fprintf('\n=== %s Results ===\n', run_tag);                                 % <--- ADDED
 disp(table((1:4)', rmse, final_err, ...                                     % <--- ADDED
     'VariableNames', {'Joint', 'RMSE_rad', 'FinalErr_rad'}));               % <--- ADDED
 
-data_dir = fullfile(pwd, 'data');                                           % <--- ADDED
+data_dir = fullfile(pwd, 'Data');                                           % <--- ADDED
 if ~exist(data_dir, 'dir'), mkdir(data_dir); end                            % <--- ADDED
 mat_file = fullfile(data_dir, 'experiment_data.mat');                       % <--- ADDED
 
