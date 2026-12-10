@@ -6,6 +6,7 @@ addpath("Identification");
 addpath("Communication_Code");
 addpath("generated_dynamics");
 run_tag = 'ROBUST_sim';
+
 %% Load rigid body tree
 robot = createRigidBodyTree;
 robot.DataFormat = "column";
@@ -21,14 +22,6 @@ qFull(:) = 0;
 %% The Joints we can control for position control
 armJointIdx = 1:4;
 
-%% Geometric parameters
-params.a0 = 0.012;
-params.d1 = 0.0595;
-params.a1 = 0.024;
-params.d2 = 0.128;
-params.a2 = 0.124;
-params.le = 0.12;
-
 %% Timing
 t_sample = 0.01;
 tfin = 10;
@@ -42,6 +35,7 @@ qdot = zeros(4, N+1);
 q_err = zeros(4, N+1);
 tau_k = zeros(4, N);
 dt = zeros(1, N);
+current = zeros(4, N);
 
 %% Desired states for each joint
 q(:, 1) = [0.1, 0.1, 0.1, 0]';
@@ -77,6 +71,7 @@ for k = 1:N
 
     % control action at current state your controller should be here
     tau_k(:, k) = robust_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, rho, p);
+    current(:, k) = torque_to_current(tau_k(:,k));
 
     while toc < t_sample
     end
@@ -121,12 +116,22 @@ for k = 1:N
 
 end
 
-q(:, k)
-
 %% --- Plotting Results (Separate Figures) ---
 
 % Create an extended time vector for the states (size N+1 to match q, qdot, q_err)
 t_ext = [t, t(end) + t_sample];
+            
+%% --- RMSE, Final Error & Save to Single .mat File ---                     
+rmse = sqrt(mean(q_err.^2, 2));                                        
+final_err = q_err(:, end);                                                  
+fprintf('\n=== %s Results ===\n', run_tag);                                 
+disp(table((1:4)', rmse, final_err, ...                                     
+    'VariableNames', {'Joint', 'RMSE_rad', 'FinalErr_rad'}));               
+
+data_dir = fullfile(pwd, 'Data');                                           
+if ~exist(data_dir, 'dir'), mkdir(data_dir); end                            
+mat_file = fullfile(data_dir, 'ROBUST_sim.mat');                    
+save(fullfile(data_dir, [run_tag, '.mat']), 't', 'q', 'qdot', 'current', 'tau_k');
 
 colors = lines(4); % Generate 4 distinct colors for the joints
 

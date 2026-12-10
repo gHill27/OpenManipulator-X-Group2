@@ -21,14 +21,6 @@ qFull(:) = 0;
 %% The Joints we can control for position control
 armJointIdx = 1:4;
 
-%% Geometric parameters
-params.a0 = 0.012;
-params.d1 = 0.0595;
-params.a1 = 0.024;
-params.d2 = 0.128;
-params.a2 = 0.124;
-params.le = 0.12;
-
 %% Timing
 t_sample = 0.01;
 tfin = 10;
@@ -83,6 +75,7 @@ for k = 1:N
     % control action at current state your controller should be here
     tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p, pf);
     current(:, k) = torque_to_current(tau_k(:,k));
+
     while toc < t_sample
     end
 
@@ -123,8 +116,6 @@ for k = 1:N
         drawnow limitrate;
     end
 end
-
-q(:, k)
 
 %% --- Plotting Results (Separate Figures) ---
 
