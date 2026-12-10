@@ -56,8 +56,10 @@ qdot(:,1) = [0,0,0,0]';
 % qdot_des = [0, 0, 0, 0]';
 % qdotdot_des = [0, 0, 0, 0]';
 
-Kp = diag([400, 400, 500, 500]);
-Kd = diag([40, 40, 20, 20]);
+% Kp = diag([1200, 1200, 1200, 1200]);
+% Kd = diag([40, 40, 40, 40]);
+Kp = diag([1600, 1600, 3000, 3000]);
+Kd = diag([80, 80, 120, 120]);
 % q_err(:, 1) = q_des - q(:, 1);
 
 %% System parameters
@@ -94,6 +96,7 @@ for k = 1:N
     Ja = (openManipulatorJacobian_a(q(:, k), R.p(1:6)));
     % control action at current state your controller should be here
     tau_k(:, k) = workspace_controller(q(:,k), qdot(:,k), x(:,k), xdot(:,k), x_des, xdot_des,xdotdot_des, Kp, Kd, Ja, p);
+
     while toc < t_sample
     end
 
