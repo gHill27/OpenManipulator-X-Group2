@@ -8,25 +8,29 @@ p = [R.p(1:6); ...
      R.x_opt_vec(11); R.x_opt_vec(12); R.x_opt_vec(13); ...
      R.x_opt_vec(14); R.x_opt_vec(15); R.x_opt_vec(16); ...
      R.id_info.g];
+
 % Makes matlabfunctions of M_tilde, C_tilde, N_tilde
 syms q1 q2 q3 q4 qdot1 qdot2 qdot3 qdot4
-%symbolioc q qdot
+
+%symbolic q qdot
 q = [q1; q2; q3; q4];
 qdot = [qdot1; qdot2; qdot3; qdot4];
 
 
-J_a = simplify(openManipulatorJacobian_a(q,p(:,1)));
-Jdot_a = simplify(openManipulatorJacobian_adot(q,qdot,p(:,1)));
-detJ = simplify(det(J_a));
-Ji   = simplify(adjoint(J_a) / detJ);   % analytic inverse
+J_a = simplify(openManipulatorJacobian_a(q,R.p(1:6)));
+J_a_inv = inv(J_a);
+Jdot_a = simplify(openManipulatorJacobian_adot(q,qdot,R.p(1:6)));
+Jdot_a_inv = inv(Jdot_a);
 
 M = simplify(M_fun(q, p));
 C = C_fun(q, qdot, p);
 G = G_fun(q, p);
 
-g_til = simplify(transpose(pinv(J_a))*G);
-c_til = simplify(transpose(pinv(J_a))*M*pinv(Jdot_a) + transpose(pinv(J_a))*C*pinv(J_a)); %potentially incorrect check
-m_til = simplify(transpose(Ji) * M * Ji);
+
+g_til = transpose(J_a_inv)*G;
+%c_til = transpose(J_a_inv)*M*Jdot_a_inv + transpose(J_a_inv)*C*J_a_inv; %potentially incorrect check
+c_til = transpose(J_a_inv) * C * J_a_inv - transpose(J_a_inv) * M * J_a_inv * Jdot_a * J_a_inv;
+m_til = transpose(J_a_inv) * M * J_a_inv;
 
 
 matlabFunction(g_til, "File", "G_til_fun", "Vars",{q});
