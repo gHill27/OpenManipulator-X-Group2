@@ -4,7 +4,7 @@ clc, clear all, close all;
 %% Add Subfolder
 addpath("Communication_Code");
 addpath("generated_dynamics")
-
+run_tag = 'ROBUST_real';
 %% Define robot
 robot = Robot();
 
@@ -54,8 +54,8 @@ qdotdot_des = [0, 0, 0, 0]';
 % Kp = diag([100, 100, 200, 400]);
 % Kd = diag([25, 25, 50, 100]);
 
-Kp = diag([25, 60, 60, 200]);
-Kd = diag([2, 5, 2, 2]);
+Kp = diag([75, 250, 270, 700]);
+Kd = diag([8, 12, 13, 0.005]);
 rho = 1;
 
 %% Define the type of low level control of the robot this is current mode

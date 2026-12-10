@@ -5,7 +5,7 @@ clc, clear all, close all;
 addpath("Identification");
 addpath("Communication_Code");
 addpath("generated_dynamics");
-
+run_tag = 'ROBUST_sim';
 %% Load rigid body tree
 robot = createRigidBodyTree;
 robot.DataFormat = "column";
