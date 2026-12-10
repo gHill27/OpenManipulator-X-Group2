@@ -22,14 +22,6 @@ qFull(:) = 0;
 %% The Joints we can control for position control
 armJointIdx = 1:4;
 
-%% Geometric parameters
-params.a0 = 0.012;
-params.d1 = 0.0595;
-params.a1 = 0.024;
-params.d2 = 0.128;
-params.a2 = 0.124;
-params.le = 0.12;
-
 %% Timing
 t_sample = 0.01;
 tfin = 10;
@@ -56,18 +48,8 @@ p = [R.p(1:6); ...
      R.id_info.g];
 pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
 
-qFull(armJointIdx) = q(:,1);
-show(robot, qFull, "PreservePlot", false, "Frames", "off", "FastUpdate", true);
-axis([-0.1 0.4 -0.3 0.3 0 0.4]);
-drawnow limitrate;
-
 %% Desired states for each joint
 q(:, 1) = [0.5, -0.35, 0.30, 0.15]';
-
-% q_des = [0.5, -0.35, 0.30, 0.15]';
-% qdot_des = [0, 0, 0, 0]';
-% qdotdot_des = [0, 0, 0, 0]';
-
 pdot_c = [0;0;0];
 p_c = [0.212; 0.109; 0.182];
 x_des = zeros(4, N);
@@ -93,23 +75,23 @@ Kd = diag([100,100,100]);
 
 Ja = openManipulatorJacobian_a(q(:,1),R.p(1:6));
 
+
+qFull(armJointIdx) = q(:,1);
+show(robot, qFull, "PreservePlot", false, "Frames", "off", "FastUpdate", true);
+axis([-0.1 0.4 -0.3 0.3 0 0.4]);
+drawnow limitrate;
+
 %% Main simulation loop
 p_c_log  = zeros(3, N);                                
 Fext_log = zeros(3, N);                                
 for k = 1:N
-    if scenario == 1 
-        if t(k) >= 2 && t(k) < 6
-            Fext = [0;0;-2];
-        else
-            Fext = [0;0;0];
-        end
-    else 
-        if x(2,k) > 0.03
-            Fext = [0; -1000*(x(2,k)-0.03); 0];
-        else
-            Fext = [0;0;0];
-        end
+
+    if t(k) >= 2 && t(k) < 6
+        Fext = [0;0;-2];
+    else
+        Fext = [0;0;0];
     end
+   
     
     tic
     % desired pose for scenario A
@@ -117,11 +99,6 @@ for k = 1:N
         x_des(:, k) = [0.212; 0.109; 0.182; 0.1];
         xdot_des(:, k) = [0; 0; 0; 0];
         xdotdot_des(:, k) = [0; 0; 0; 0];
-    else
-        % Desired pose for scenario B
-        x_des(:, k) = [0.20 + 0.05*cos(2*pi*t(k)/5); 0.05*sin(2*pi*t(k)/5); 0.1; pi/4];
-        xdot_des(:, k) = [-0.02*pi*sin(2*pi*t(k)/5); 0.02*pi*cos(2*pi*t(k)/5); 0; 0];
-        xdotdot_des(:, k) = [-0.008*pi^2*cos(2*pi*t(k)/5); -0.008*pi^2*sin(2*pi*t(k)/5); 0; 0];
     end
     phi_d = x_des(4,k);
     
@@ -191,21 +168,10 @@ end
 %% --- Bonus Task 2 Metrics & Plotting Results (Tabbed Window) ---
 colors = lines(4);
 
-if scenario == 1
-    scen_label = 'Scenario A';
-    idx_ss = (t >= 5.0) & (t < 6.0);
-    p_tilde_ss = mean(x(1:3, idx_ss) - x_des(1:3, idx_ss), 2);
-    fprintf('Scenario A steady-state deviation p_tilde [m]: [%.5f, %.5f, %.5f]\n', p_tilde_ss);
-else
-    scen_label = 'Scenario B';
-    max_pen    = max(0, max(x(2, 1:N) - 0.03));
-    peak_fy    = min(Fext_log(2, :));
-    idx_free   = (t >= 7.5) & (t <= 10.0);
-    rmse_free  = sqrt(mean(sum((x_des(1:3, idx_free) - x(1:3, idx_free)).^2, 1)));
-    fprintf('Scenario B max wall penetration: %.3f mm\n', max_pen * 1e3);
-    fprintf('Scenario B peak contact force f_y: %.4f N\n', peak_fy);
-    fprintf('Scenario B free-space position RMSE (7.5-10 s): %.3f mm\n', rmse_free * 1e3);
-end
+scen_label = 'Scenario A';
+idx_ss = (t >= 5.0) & (t < 6.0);
+p_tilde_ss = mean(x(1:3, idx_ss) - x_des(1:3, idx_ss), 2);
+fprintf('Scenario A steady-state deviation p_tilde [m]: [%.5f, %.5f, %.5f]\n', p_tilde_ss);
 
 fig = figure('Name', sprintf('Bonus 2: Admittance Control (%s)', scen_label), 'Color', 'w');
 tg  = uitabgroup(fig);
@@ -263,24 +229,3 @@ xlabel(ax_tau, 'Time [s]');
 ylabel(ax_tau, 'Torque [N\cdot m]');
 legend(ax_tau, '\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
 grid(ax_tau, 'on');
-
-% 5. Scenario B only: x-y path with desired circle, wall, and max penetration
-if scenario ~= 1
-    ax_xy = axes(uitab(tg, 'Title', 'X-Y Path & Wall', 'BackgroundColor', 'w'));
-    hold(ax_xy, 'on');
-    % Shaded wall region (p_y > 0.03 m)
-    patch(ax_xy, [0.13 0.27 0.27 0.13], [0.03 0.03 0.065 0.065], ...
-        [0.88 0.88 0.88], 'EdgeColor', 'none', 'HandleVisibility', 'off');
-    yline(ax_xy, 0.03, 'r-', 'LineWidth', 2);
-    plot(ax_xy, x_des(1, :), x_des(2, :), '--k', 'LineWidth', 1.5);
-    plot(ax_xy, x(1, 1:N),   x(2, 1:N),   'b-',  'LineWidth', 1.5);
-    hold(ax_xy, 'off');
-    axis(ax_xy, 'equal');
-    xlim(ax_xy, [0.13 0.27]);
-    ylim(ax_xy, [-0.065 0.065]);
-    title(ax_xy, sprintf('X-Y Path vs. Wall (Max Penetration = %.2f mm)', max_pen * 1e3));
-    xlabel(ax_xy, 'p_x [m]');
-    ylabel(ax_xy, 'p_y [m]');
-    legend(ax_xy, 'Wall (p_y = 0.03 m)', 'Desired Circle', 'Actual Path', 'Location', 'best');
-    grid(ax_xy, 'on');
-end
