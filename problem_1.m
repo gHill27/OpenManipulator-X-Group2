@@ -31,7 +31,7 @@ params.le = 0.12;
 
 %% Timing
 t_sample = 0.01;
-tfin = 10;
+tfin = 3;
 t = 0:t_sample:tfin;
 N = length(t);
 
@@ -130,28 +130,18 @@ q(:, k)
 
 % Create an extended time vector for the states (size N+1 to match q, qdot, q_err)
 t_ext = [t, t(end) + t_sample];
-
+            
 %% --- RMSE, Final Error & Save to Single .mat File ---                     
-rmse      = sqrt(mean(q_err.^2, 2));                                        % <--- ADDED
-final_err = q_err(:, end);                                                  % <--- ADDED
-fprintf('\n=== %s Results ===\n', run_tag);                                 % <--- ADDED
-disp(table((1:4)', rmse, final_err, ...                                     % <--- ADDED
-    'VariableNames', {'Joint', 'RMSE_rad', 'FinalErr_rad'}));               % <--- ADDED
+rmse = sqrt(mean(q_err.^2, 2));                                        
+final_err = q_err(:, end);                                                  
+fprintf('\n=== %s Results ===\n', run_tag);                                 
+disp(table((1:4)', rmse, final_err, ...                                     
+    'VariableNames', {'Joint', 'RMSE_rad', 'FinalErr_rad'}));               
 
-data_dir = fullfile(pwd, 'Data');                                           % <--- ADDED
-if ~exist(data_dir, 'dir'), mkdir(data_dir); end                            % <--- ADDED
-mat_file = fullfile(data_dir, 'experiment_data.mat');                       % <--- ADDED
-
-% Pack existing variables under this run's name                             % <--- ADDED
-S.(run_tag) = struct('t', t, 't_ext', t_ext, 'dt', dt, ...                  % <--- ADDED
-                     'q', q, 'qdot', qdot, 'current', current, ...          % <--- ADDED
-                     'tau_k', tau_k, 'q_err', q_err, 'q_des', q_des, ...    % <--- ADDED
-                     'rmse', rmse, 'final_err', final_err);                 % <--- ADDED
-if isfile(mat_file)                                                         % <--- ADDED
-    save(mat_file, '-struct', 'S', '-append'); % Adds/updates only run_tag  % <--- ADDED
-else                                                                        % <--- ADDED
-    save(mat_file, '-struct', 'S');                                         % <--- ADDED
-end                                                                         % <--- ADDED
+data_dir = fullfile(pwd, 'Data');                                           
+if ~exist(data_dir, 'dir'), mkdir(data_dir); end                            
+mat_file = fullfile(data_dir, 'IDC_sim.mat');                    
+save(fullfile(data_dir, [run_tag, '.mat']), 't', 'q', 'qdot', 'current', 'tau_k');
 
 colors = lines(4); % Generate 4 distinct colors for the joints
 
@@ -210,17 +200,4 @@ title('Control Torques \tau_i(t)');
 xlabel('Time [s]');
 ylabel('Torque [N\cdot m]');
 legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
-grid on;
-
-% 5. Joint RMSE bar chart
-figure('Name', 'Joint RMSE', 'Color', 'w');
-b = bar(1:4, rmse, 'FaceColor', 'flat');
-b.CData = colors;
-text(b.XEndPoints, b.YEndPoints, compose('%.4f', rmse), ...
-    'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom');
-title(sprintf('Joint Tracking RMSE (%s)', strrep(run_tag, '_', ' ')));
-xlabel('Joint');
-ylabel('RMSE [rad]');
-xticks(1:4);
-xticklabels({'Joint 1', 'Joint 2', 'Joint 3', 'Joint 4'});
 grid on;
