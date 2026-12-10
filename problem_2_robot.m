@@ -26,7 +26,7 @@ pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
 
 %% Define sample time
 t_sample = 0.02;
-tfin = 3;
+tfin = 10;
 t = 0:t_sample:tfin;
 
 %% Factor from degres to rad
@@ -38,7 +38,7 @@ q_real = zeros(4, length(t)+1);
 q_dot_real = zeros(4, length(t)+1);
 current_real = zeros(4, length(t)+1);
 tau_k = zeros(4, length(t));
-
+tau_real = zeros(4, length(t)+1);
 
 %% Read Initial Conditions
 joint_readings = robot.getJointsReadings();
@@ -54,8 +54,8 @@ qdotdot_des = [0, 0, 0, 0]';
 % Kp = diag([100, 100, 200, 400]);
 % Kd = diag([25, 25, 50, 100]);
 
-Kp = diag([75, 250, 270, 700]);
-Kd = diag([8, 12, 13, 0.005]);
+Kp = diag([75, 250, 220, 1800]);
+Kd = diag([8, 12, 10, 0.00002]);
 rho = 1;
 
 %% Define the type of low level control of the robot this is current mode
@@ -88,6 +88,7 @@ for k = 1:length(t)
     q_real(:, k+1) = deg2rad(joint_readings(1, :));
     q_dot_real(:, k+1) = deg2rad(joint_readings(2, :));
     current_real(:, k+1) = joint_readings(3, :)*factor_mA_to_A;
+    tau_real(:, k+1) = current_to_torque(current_real(:, k+1));
 
 end
 
@@ -103,12 +104,21 @@ robot.writeCurrents(current); % Write joints to zero position
 disp("Movement Complete")
 
 %% --- Plotting Results (Separate Figures) ---
-
-% Create an extended time vector for the states (size N+1 to match q_real, q_dot_real)
-t_ext = [t, t(end) + t_sample];
-
 % Calculate tracking error for the plots
 q_err_real = q_des - q_real;
+% Create an extended time vector for the states (size N+1 to match q_real, q_dot_real)
+t_ext = [t, t(end) + t_sample];
+%% --- RMSE, Final Error & Save to Single .mat File ---                     
+rmse = sqrt(mean(q_err_real.^2, 2));                                        
+final_err = q_err_real(:, end);                                                  
+fprintf('\n=== %s Results ===\n', run_tag);                                 
+disp(table((1:4)', rmse, final_err, ...                                     
+    'VariableNames', {'Joint', 'RMSE_rad', 'FinalErr_rad'}));               
+
+data_dir = fullfile(pwd, 'Data');                                           
+if ~exist(data_dir, 'dir'), mkdir(data_dir); end                            
+mat_file = fullfile(data_dir, 'IDC_REAL.mat');                    
+save(fullfile(data_dir, [run_tag, '.mat']), 't', 'q_real_k', 'q_dot_real_k', 'current_real_k', 'tau_k');
 
 colors = lines(4); % Generate 4 distinct colors for the joints
 
@@ -158,13 +168,17 @@ grid on;
 % 4. Control torques tau_i(t)
 figure('Name', 'Control Torques', 'Color', 'w');
 hold on;
-% tau_k and t are size N, so they match without extending
 for i = 1:4
     plot(t, tau_k(i,:), 'Color', colors(i,:), 'LineWidth', 1.5);
+end
+for i = 1:4
+    plot(t_ext, tau_real(i,:), '--', 'Color', colors(i,:), 'LineWidth', 1.5);
 end
 hold off;
 title('Control Torques \tau_i(t)');
 xlabel('Time [s]');
 ylabel('Torque [N\cdot m]');
-legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
+legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', ...
+       '\tau_{meas,1}', '\tau_{meas,2}', '\tau_{meas,3}', '\tau_{meas,4}', ...
+       'Location', 'best');
 grid on;

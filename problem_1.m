@@ -31,7 +31,7 @@ params.le = 0.12;
 
 %% Timing
 t_sample = 0.01;
-tfin = 3;
+tfin = 10;
 t = 0:t_sample:tfin;
 N = length(t);
 

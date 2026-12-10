@@ -28,7 +28,7 @@ pf = [R.x_opt_vec(17); R.x_opt_vec(18); R.x_opt_vec(19); R.x_opt_vec(20)];
 
 %% Define sample time
 t_sample = 0.02;
-tfin = 3;
+tfin = 10;
 t = 0:t_sample:tfin;
 
 %% Factor from degres to rad
