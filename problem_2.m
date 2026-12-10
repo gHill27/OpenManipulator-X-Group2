@@ -111,11 +111,6 @@ for k = 1:N
 
     
     %% Update joints
-    % qFull(armJointIdx) = q(:,k+1);
-    % show(robot, qFull, "PreservePlot", false, "Frames", "off");
-    % axis([-0.1 0.4 -0.3 0.3 0 0.4]);
-    % grid on;
-    % drawnow;
 
     if mod(k, 5) == 0
         qFull(armJointIdx) = q(:,k+1);
