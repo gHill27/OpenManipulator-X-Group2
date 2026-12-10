@@ -22,20 +22,11 @@ qFull(:) = 0;
 %% The Joints we can control for position control
 armJointIdx = 1:4;
 
-%% Geometric parameters
-params.a0 = 0.012;
-params.d1 = 0.0595;
-params.a1 = 0.024;
-params.d2 = 0.128;
-params.a2 = 0.124;
-params.le = 0.12;
-
 %% Timing
 t_sample = 0.01;
 tfin = 10;
 t = 0:t_sample:tfin;
 N = length(t);
-
 
 %% State variables
 q = zeros(4, N+1);
@@ -43,9 +34,14 @@ qdot = zeros(4, N+1);
 q_err = zeros(4, N+1);
 x = zeros(4,N+1);
 xdot = zeros(4,N+1);
+
+x_des = zeros(4, N);
+xdot_des = zeros(4, N);
+xdotdot_des = zeros(4, N);
+
+
 tau_k = zeros(4, N);
 dt = zeros(1, N);
-x_des_hist = zeros(4, N);
 x_err = zeros(4, N);
 det_Ja = zeros(1, N);
 
@@ -53,11 +49,6 @@ det_Ja = zeros(1, N);
 q(:, 1) = [0, 0, 0, pi/4]';
 qdot(:,1) = [0,0,0,0]';
 
-% qdot_des = [0, 0, 0, 0]';
-% qdotdot_des = [0, 0, 0, 0]';
-
-% Kp = diag([1200, 1200, 1200, 1200]);
-% Kd = diag([40, 40, 40, 40]);
 Kp = diag([1600, 1600, 3000, 3000]);
 Kd = diag([80, 80, 120, 120]);
 % q_err(:, 1) = q_des - q(:, 1);
@@ -81,21 +72,16 @@ show(robot, qFull, "PreservePlot", false, "Frames", "off", "FastUpdate", true);
 axis([-0.1 0.4 -0.3 0.3 0 0.4]);
 drawnow limitrate;
 
-M_til_fun(q(:,1))
-C_til_fun(q(:,1), qdot(:,1))
-G_til_fun(q(:,1))
-
 %% Main simulation loop
 for k = 1:N
     tic
 
-    x_des = [0.20 + 0.05*cos(2*pi*t(k)/5); 0.05*sin(2*pi*t(k)/5); 0.1; pi/4];
-    xdot_des = [-0.02*pi*sin(2*pi*t(k)/5); 0.02*pi*cos(2*pi*t(k)/5); 0; 0];
-    xdotdot_des = [-0.008*pi^2*cos(2*pi*t(k)/5); -0.008*pi^2*sin(2*pi*t(k)/5); 0; 0];
+    x_des(:, k) = [0.20 + 0.05*cos(2*pi*t(k)/5); 0.05*sin(2*pi*t(k)/5); 0.1; pi/4];
+    xdot_des(:, k) = [-0.02*pi*sin(2*pi*t(k)/5); 0.02*pi*cos(2*pi*t(k)/5); 0; 0];
+    xdotdot_des(:, k) = [-0.008*pi^2*cos(2*pi*t(k)/5); -0.008*pi^2*sin(2*pi*t(k)/5); 0; 0];
 
-    Ja = (openManipulatorJacobian_a(q(:, k), R.p(1:6)));
     % control action at current state your controller should be here
-    tau_k(:, k) = workspace_controller(q(:,k), qdot(:,k), x(:,k), xdot(:,k), x_des, xdot_des,xdotdot_des, Kp, Kd, Ja, p);
+    tau_k(:, k) = workspace_controller(q(:,k), qdot(:,k), x(:,k), xdot(:,k), x_des(:, k), xdot_des(:, k), xdotdot_des(:, k), Kp, Kd, R.p(1:6));
 
     while toc < t_sample
     end
@@ -103,7 +89,8 @@ for k = 1:N
     dt(k) = toc;
 
     % RK4 integration on x = [q; q_dot]
-    h = dt(k);
+    %h = dt(k);
+    h = t_sample;
 
     xk = [q(:,k); qdot(:,k)];
     
@@ -116,6 +103,7 @@ for k = 1:N
         - G_fun(x(1:4), p) ...
         - ViscousFriction_fun(x(5:8), pf)) ...
     ];
+
     % Runge Kutta
     k1 = f(xk);
     k2 = f(xk + 0.5*h*k1);
@@ -123,25 +111,17 @@ for k = 1:N
     k4 = f(xk + h*k3);
 
     x_next = xk + (h/6) * (k1 + 2*k2 + 2*k3 + k4);
+
     % Update the states of the system
+    Ja = openManipulatorJacobian_a(q(:, k), R.p(1:6));
+
     q(:,k+1) = x_next(1:4);
     qdot(:,k+1) = x_next(5:8);
-    x(:, k+1) = [FK_fun(q(:, k+1), p); q(2, k+1) + q(3, k+1) + q(4, k+1)];
+    x(:, k+1) = [FK_fun(q(:, k+1), p); q(2, k+1) + q(3, k+1) + q(4, k+1)]; % adds phi
     xdot(:,k+1) = Ja*qdot(:,k+1);
 
-    x_des_hist(:, k) = x_des;
-    x_err(:, k) = x_des - x(:, k);
+    x_err(:, k) = x_des(:,k) - x(:, k);
     det_Ja(k) = det(Ja);
-
-    %q_err(:, k+1) = q_des - q(:, k+1);
-
-    
-    %% Update joints
-    % qFull(armJointIdx) = q(:,k+1);
-    % show(robot, qFull, "PreservePlot", false, "Frames", "off");
-    % axis([-0.1 0.4 -0.3 0.3 0 0.4]);
-    % grid on;
-    % drawnow;
 
     if mod(k, 5) == 0
         qFull(armJointIdx) = q(:,k+1);
@@ -152,7 +132,6 @@ for k = 1:N
 
 end
 
-q(:, k)
 
 %% --- Plotting Results ---
 colors = lines(4);
@@ -164,7 +143,7 @@ for i = 1:4
     subplot(4, 1, i);
     hold on;
     plot(t, x(i, 1:N), 'Color', colors(i,:), 'LineWidth', 1.5);
-    plot(t, x_des_hist(i, :), '--k', 'LineWidth', 1.2);
+    plot(t, x_des(i, :), '--k', 'LineWidth', 1.2);
     hold off;
     ylabel(labels_x{i});
     legend('Actual', 'Desired', 'Location', 'best');
@@ -176,7 +155,7 @@ sgtitle('Workspace Coordinates x_i(t) vs. Desired x_{d,i}(t)');
 % 2. End-effector path in the x-y plane with desired circle
 figure('Name', 'XY Path', 'Color', 'w');
 hold on;
-plot(x_des_hist(1, :), x_des_hist(2, :), '--k', 'LineWidth', 1.5);
+plot(x_des(1, :), x_des(2, :), '--k', 'LineWidth', 1.5);
 plot(x(1, 1:N), x(2, 1:N), 'b', 'LineWidth', 1.5);
 hold off;
 axis equal;
