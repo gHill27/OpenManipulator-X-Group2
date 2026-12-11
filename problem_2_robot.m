@@ -102,7 +102,8 @@ tau = robust_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), qdotdot_d
 current = torque_to_current(tau)*factor_A_to_mA;
 robot.writeCurrents(current); % Write joints to zero position
 disp("Movement Complete")
-
+disp("Final Q error:");
+disp(q_des-q_real(:,length(t)+1));
 %% --- Plotting Results (Separate Figures) ---
 % Calculate tracking error for the plots
 q_err_real = q_des - q_real;

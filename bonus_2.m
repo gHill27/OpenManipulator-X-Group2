@@ -62,7 +62,6 @@ xdot = zeros(4,N+1);
 x_err = zeros(4, N);
 det_Ja = zeros(1, N);
 
-
 Kp_work = diag([1600, 1600, 3000, 3000]);
 Kd_work = diag([80, 80, 120, 120]);
 
