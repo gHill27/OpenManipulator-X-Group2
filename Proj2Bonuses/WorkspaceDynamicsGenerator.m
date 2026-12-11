@@ -28,7 +28,6 @@ G = G_fun(q, p);
 
 
 g_til = transpose(J_a_inv)*G;
-%c_til = transpose(J_a_inv)*M*Jdot_a_inv + transpose(J_a_inv)*C*J_a_inv; %potentially incorrect check
 c_til = transpose(J_a_inv) * C * J_a_inv - transpose(J_a_inv) * M * J_a_inv * Jdot_a * J_a_inv;
 m_til = transpose(J_a_inv) * M * J_a_inv;
 

@@ -75,7 +75,7 @@ drawnow limitrate;
 %% Main simulation loop
 for k = 1:N
     tic
-
+    
     x_des(:, k) = [0.20 + 0.05*cos(2*pi*t(k)/5); 0.05*sin(2*pi*t(k)/5); 0.1; pi/4];
     xdot_des(:, k) = [-0.02*pi*sin(2*pi*t(k)/5); 0.02*pi*cos(2*pi*t(k)/5); 0; 0];
     xdotdot_des(:, k) = [-0.008*pi^2*cos(2*pi*t(k)/5); -0.008*pi^2*sin(2*pi*t(k)/5); 0; 0];
@@ -136,7 +136,7 @@ end
 %% --- Plotting Results ---
 colors = lines(4);
 
-% 1. Workspace coordinates x_i(t) and desired values x_d,i(t)
+% workspace coordinates x_i(t) and desired values x_d,i(t)
 figure('Name', 'Workspace Coordinates', 'Color', 'w');
 labels_x = {'x [m]', 'y [m]', 'z [m]', '\theta [rad]'};
 for i = 1:4
@@ -152,7 +152,7 @@ end
 xlabel('Time [s]');
 sgtitle('Workspace Coordinates x_i(t) vs. Desired x_{d,i}(t)');
 
-% 2. End-effector path in the x-y plane with desired circle
+% end-effector path in the x-y plane with desired circle
 figure('Name', 'XY Path', 'Color', 'w');
 hold on;
 plot(x_des(1, :), x_des(2, :), '--k', 'LineWidth', 1.5);
@@ -165,7 +165,7 @@ title('End-Effector Path in the x-y Plane');
 legend('Desired Circle', 'Actual Path', 'Location', 'best');
 grid on;
 
-% 3. Tracking error components e_i(t) and RMSE over 5 <= t <= 10 s
+% tracking error components e_i(t) and RMSE over 5 <= t <= 10 s
 idx_rev2 = (t >= 5) & (t <= 10);
 pos_err_norm = vecnorm(x_err(1:3, idx_rev2), 2, 1);
 rmse_pos = sqrt(mean(pos_err_norm.^2));
@@ -183,7 +183,7 @@ ylabel('Error [m / rad]');
 legend('e_x', 'e_y', 'e_z', 'e_\theta', 'Location', 'best');
 grid on;
 
-% 4. Joint positions q_i(t) and control torques tau_i(t)
+% joint positions q_i(t) and control torques tau_i(t)
 figure('Name', 'Joint Positions and Torques', 'Color', 'w');
 subplot(2, 1, 1);
 hold on;
@@ -208,7 +208,7 @@ ylabel('Torque [N\cdot m]');
 legend('\tau_1', '\tau_2', '\tau_3', '\tau_4', 'Location', 'best');
 grid on;
 
-% 5. det(J_a(q(t)))
+% det(J_a(q(t))) graph
 figure('Name', 'Jacobian Determinant', 'Color', 'w');
 plot(t, det_Ja, 'LineWidth', 1.5);
 yline(0, '--r', 'Singularity');

@@ -20,6 +20,5 @@ end
     Ja = openManipulatorJacobian_a(q, p);
     
     F = M_til*(Kp*(x_des-x) + Kd*(xdot_des-xdot) + xdotdot_des) + C_til*xdot + G_til;
-    % disp(F)
     tau = transpose(Ja)*(F-Fext) ;
 end

@@ -62,8 +62,7 @@ qdotdot_des = [0, 0, 0, 0]';
 
 Kp = diag([75, 250, 270, 700]);
 Kd = diag([8, 12, 13, 0.005]);
-% Kp = zeros(4,4);
-% Kd = zeros(4,4);
+
 
 %% Define the type of low level control of the robot this is current mode
 robot.writeMode('c');
@@ -73,7 +72,7 @@ for k = 1:length(t)
     tic
 
     %% Create Control Law Your Controller goes Here
-    tau_k(:, k) = inverse_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), qdotdot_des, Kp, Kd, p, pf);
+    tau_k(:, k) = inverse_controller(q_des, q_real(:,k), qdot_des, q_dot_real(:,k), qdotdot_des, Kp, Kd, p);
 
     torques = [tau_k(1, k), tau_k(2, k), tau_k(3, k), tau_k(4, k)];
     %% This is the mapping to Amperes
@@ -106,7 +105,7 @@ current_real_k = current_real(:, 1:length(t));
 
 
 %% Final Values
-tau = inverse_controller(q_des, q_real(:,k+1), qdot_des, q_dot_real(:,k+1), qdotdot_des, Kp, Kd, p, pf);
+tau = inverse_controller(q_des, q_real(:,k+1), qdot_des, q_dot_real(:,k+1), qdotdot_des, Kp, Kd, p);
 current = torque_to_current(tau)*factor_A_to_mA;
 robot.writeCurrents(current); % Write joints to zero position
 disp("Movement Complete")

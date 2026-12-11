@@ -43,10 +43,12 @@ q_des = [0.5, -0.35, 0.30, 0.15]';
 qdot_des = [0, 0, 0, 0]';
 qdotdot_des = [0, 0, 0, 0]';
 
+% Simulation gains
 %Kp = diag([100, 100, 200, 400]);
 %Kd = diag([25, 25, 50, 100]);
 
 
+% Real world gains
 Kp = diag([80, 100, 300, 400]);
 Kd = diag([18, 25, 65, 85]);
 
@@ -70,10 +72,11 @@ drawnow limitrate;
 
 %% Main simulation loop
 for k = 1:N
+
     tic
 
     % control action at current state your controller should be here
-    tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p, pf);
+    tau_k(:, k) = inverse_controller(q_des, q(:,k), qdot_des, qdot(:,k), qdotdot_des, Kp, Kd, p);
     current(:, k) = torque_to_current(tau_k(:,k));
 
     while toc < t_sample
